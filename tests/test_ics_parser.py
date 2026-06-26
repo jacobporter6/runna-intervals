@@ -425,3 +425,38 @@ END:VCALENDAR
         assert len(events) == 1
         assert "10km" in events[0].description
         assert "5:23/km" in events[0].description
+
+class TestMFormatParsing:
+    """Tests for Runna ICS feeds generated in m/min-per-km units."""
+    def test_ics_m_format_description(self) -> None:
+        """Rolling 400s produces valid description with correct distances"""
+
+        ics = """\
+BEGIN:VEVENT
+UID:UPCOMING_PLAN_WORKOUT-m001
+DTSTAMP:20260626
+DTSTART:20260630
+DTEND:20260701
+SUMMARY:🏃 Rolling 400s • 6km
+DESCRIPTION:Tempo • 6km • 35m - 40m\\n\\n1.6km warm up at a conversational pace (no faster than 6:10/km)\\n\\nRepeat the following 4x:\\n----------\\n400m at 5:10/km\\n400m at a conversational pace\\n----------\\n\\n90s walking rest\\n\\n1.2km cool down at a conversational pace (or slower!)\\n\\n📲 View in the Runna app: https://example.com
+X-USER-TIMEZONE:Europe/London
+X-WORKOUT-ESTIMATED-DURATION:2400
+END:VEVENT
+"""
+        events = parse_ics_to_events(ics)
+        assert len(events) == 1
+        workout_doc = events[0].workout_doc
+        assert workout_doc is not None
+        assert len(workout_doc.steps) == 4
+
+        m_reps = workout_doc.steps[1].reps
+        assert m_reps == 4
+        m_steps = workout_doc.steps[1].steps
+        assert m_steps is not None
+        assert len(m_steps) == 2
+        assert m_steps[0].distance == 400
+        assert m_steps[0].pace is not None
+        assert m_steps[0].pace.units == "sec/km"
+        assert m_steps[1].distance == 400
+        assert m_steps[1].pace is not None
+        assert m_steps[1].pace.units == "sec/km"

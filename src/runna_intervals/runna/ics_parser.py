@@ -89,19 +89,19 @@ def _fmt_rest(seconds: int) -> str:
 # Regex patterns for step lines
 # ---------------------------------------------------------------------------
 
-# "{N.N}mi|km at {M:SS}/mi|km"  with optional "(note)" and optional ", {N}s walking rest"
+# "{N.N}mi|km at {M:SS}/mi|km|m"  with optional "(note)" and optional ", {N}s walking rest"
 # groups: (1) distance value, (2) distance unit, (3) pace M:SS, (4) pace unit, (5) rest secs
 _PACED_RE = re.compile(
-    r"^(?:•\s*)?(\d+(?:\.\d+)?)\s*(mi|km)\s+at\s+(\d+:\d+)/(mi|km)"
+    r"^(?:•\s*)?(\d+(?:\.\d+)?)\s*(mi|km|m)\s+at\s+(\d+:\d+)/(mi|km)"
     r"(?:\s*\([^)]*\))?"
     r"(?:,\s*(\d+)s\s+walking\s+rest)?$",
     re.IGNORECASE,
 )
 
-# "{N.N}mi|km ... conversational pace ..." with optional ", {N}s walking rest"
+# "{N.N}mi|km|m ... conversational pace ..." with optional ", {N}s walking rest"
 # groups: (1) distance value, (2) distance unit, (3) rest secs
 _EASY_RE = re.compile(
-    r"^(?:•\s*)?(\d+(?:\.\d+)?)\s*(mi|km)"
+    r"^(?:•\s*)?(\d+(?:\.\d+)?)\s*(mi|km|m)"
     r".+?conversational\s+pace"
     r"[^,]*"
     r"(?:,\s*(\d+)s\s+walking\s+rest)?",
@@ -190,6 +190,9 @@ def _parse_step_data(line: str) -> list[_Step]:
         if dist_unit == "km":
             km = val
             mi = km / _MI_TO_KM
+        elif dist_unit == "m":
+            km = val / 1000
+            mi = km / _MI_TO_KM
         else:
             mi = val
             km = _mi_to_km(mi)
@@ -237,6 +240,9 @@ def _parse_step_data(line: str) -> list[_Step]:
         pace_unit = m.group(4).lower()
         if dist_unit == "km":
             km = val
+            mi = km / _MI_TO_KM
+        elif dist_unit == "m":
+            km = val / 1000
             mi = km / _MI_TO_KM
         else:
             mi = val
